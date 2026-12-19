@@ -20,24 +20,44 @@ keywords.workspace = true
 categories.workspace = true
 
 # The graph laws remain std-only. Source and protocol parsing use their owners'
-# structured parsers rather than recreating Rust, TOML or LSP in the judge.
+# structured parsers rather than recreating Rust, TypeScript, TOML or LSP in the judge.
+[features]
+default = [ "rust", "ts-oxc" ]
+# Rust source and Cargo target topology (uses `syn`, `toml`, `process-wrap`).
+rust = [ "dep:syn", "dep:proc-macro2", "dep:toml", "dep:process-wrap", "dep:libc" ]
+# Full TypeScript/JavaScript AST parser via OXC (default TS/JS backend).
+ts-oxc = [
+  "dep:oxc_allocator",
+  "dep:oxc_ast",
+  "dep:oxc_ast_visit",
+  "dep:oxc_parser",
+  "dep:oxc_span",
+]
+# Zero-dependency built-in TypeScript/JavaScript lexer (used when `ts-oxc` is disabled).
+ts-lexer = []
+
 [dependencies]
 lsp-server = "0.10.0"
 lsp-types = "0.97.0"
 serde = { version = "1.0.229", features = [ "derive" ] }
 serde_json = "1.0.151"
-syn = { version = "3.0.3", features = [ "full", "visit", "extra-traits" ] }
-proc-macro2 = { version = "1.0.107", features = [ "span-locations" ] }
-toml = "0.9.12"
+syn = { version = "3.0.3", features = [ "full", "visit", "extra-traits" ], optional = true }
+proc-macro2 = { version = "1.0.107", features = [ "span-locations" ], optional = true }
+toml = { version = "0.9.12", optional = true }
 process-wrap = { version = "=11.0.0", default-features = false, features = [
   "std",
   "process-group",
   "job-object",
   "kill-on-drop",
-] }
+], optional = true }
+oxc_allocator = { version = "0.96.0", optional = true }
+oxc_ast = { version = "0.96.0", optional = true }
+oxc_ast_visit = { version = "0.96.0", optional = true }
+oxc_parser = { version = "0.96.0", default-features = false, optional = true }
+oxc_span = { version = "0.96.0", optional = true }
 
 [target.'cfg(unix)'.dependencies]
-libc = "0.2"
+libc = { version = "0.2", optional = true }
 
 [lib]
 name = "zoning"

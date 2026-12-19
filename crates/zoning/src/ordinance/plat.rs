@@ -107,9 +107,31 @@ pub fn discover(repo_root: &Path, under: &[String]) -> Vec<PathBuf> {
 pub fn parcels(repo_root: &Path, under: &[String]) -> Vec<Parcel> {
     let (contracts, mut found) = sweep(repo_root, under);
     let vendored = borrowed(repo_root, &found);
+    let mut dir_counts: HashMap<String, usize> = HashMap::new();
+    for parcel in &found {
+        *dir_counts.entry(parcel.dir.clone()).or_default() += 1;
+    }
     for parcel in &mut found {
         let home = repo_root.join(&parcel.dir);
-        parcel.contracts = contracts.iter().filter(|c| anchor(c) == home).cloned().collect();
+        let polyglot = dir_counts.get(&parcel.dir).copied().unwrap_or(0) > 1;
+        let fallback = crate::survey::dialect(parcel.language);
+        parcel.contracts = contracts
+            .iter()
+            .filter(|c| {
+                if anchor(c) != home {
+                    return false;
+                }
+                if !polyglot {
+                    return true;
+                }
+                let Some(dialect) = fallback else { return true };
+                match super::Ordinance::read(c, dialect) {
+                    Ok(contract) => contract.dialect.name() == parcel.language,
+                    Err(_) => true,
+                }
+            })
+            .cloned()
+            .collect();
         parcel.vendored_by = vendored.get(&parcel.dir).cloned();
     }
     found
@@ -161,8 +183,8 @@ fn sweep(repo_root: &Path, under: &[String]) -> (Vec<PathBuf>, Vec<Parcel>) {
         parcels.retain(|p| within(&p.dir));
     }
     contracts.sort();
-    parcels.sort_by(|a, b| a.dir.cmp(&b.dir));
-    parcels.dedup_by(|a, b| a.dir == b.dir);
+    parcels.sort_by(|a, b| (&a.dir, a.language).cmp(&(&b.dir, b.language)));
+    parcels.dedup_by(|a, b| a.dir == b.dir && a.language == b.language);
     (contracts, parcels)
 }
 
@@ -267,14 +289,17 @@ fn sift<'a>(repo_root: &Path, paths: impl Iterator<Item = &'a str>) -> (Vec<Path
                 contracts.push(path);
             }
         } else if let Some(dialect) =
-            crate::survey::dialects().iter().find(|d| d.manifests().contains(&name))
+            crate::survey::dialects().iter().find(|d| d.matches_manifest_name(name))
         {
-            parcels.push(Parcel {
-                dir: dir.to_owned(),
-                language: dialect.name(),
-                contracts: Vec::new(),
-                vendored_by: None,
-            });
+            let full = repo_root.join(rel);
+            if fs::read_to_string(&full).is_ok_and(|text| dialect.is_manifest(name, &text)) {
+                parcels.push(Parcel {
+                    dir: dir.to_owned(),
+                    language: dialect.name(),
+                    contracts: Vec::new(),
+                    vendored_by: None,
+                });
+            }
         }
     }
     (contracts, parcels)

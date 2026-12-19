@@ -43,6 +43,7 @@ pub const SKIP: &[&str] = &[
     ".turbo",
     ".next",
     ".parcel-cache",
+    ".build",
     ".swiftpm",
     "DerivedData",
     "Pods",

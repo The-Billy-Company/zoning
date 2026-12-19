@@ -1,6 +1,7 @@
 // Copyright (c) 2026 The Billy Company
 //! Real CLI coverage and editor diagnostics for Rust use the same fallible survey.
 
+#![cfg(feature = "rust")]
 #![allow(clippy::expect_used, reason = "a test that cannot construct its fixture has failed")]
 
 mod dice;

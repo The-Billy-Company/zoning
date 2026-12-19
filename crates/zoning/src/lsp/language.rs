@@ -395,5 +395,5 @@ fn byte_at_utf16(line: &str, column: usize) -> usize {
 }
 
 fn is_word(character: char) -> bool {
-    character.is_alphanumeric() || matches!(character, '_' | '-' | '/' | '.')
+    character.is_alphanumeric() || matches!(character, '_' | '-' | '/' | '.' | '@' | ':')
 }

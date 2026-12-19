@@ -31,7 +31,7 @@ pub(super) fn draft(
     // no `build.zig`, decides the package is not a package, and refuses the exact command
     // `list` just printed.
     let language = spoken(&dir).unwrap_or(options.language);
-    let declares = |at: &Path| language.manifests().iter().any(|m| at.join(m).exists());
+    let declares = |at: &Path| language.has_manifest(at);
     // `draft src` is the natural mistake, because `src` is where the code is. It is also
     // the one mistake that succeeds quietly: a package named after the source directory,
     // its contract filed one level too deep, and every later `--package` invocation
@@ -91,7 +91,8 @@ pub(super) fn draft(
         )
         .into());
     }
-    let file = dir.join(format!("{name}.zone"));
+    let filename = name.trim_start_matches('@').replace('/', "-");
+    let file = dir.join(format!("{filename}.zone"));
     std::fs::write(&file, &text).map_err(|e| format!("{}: {e}", file.display()))?;
     spinner.stop();
     let Ink { green, reset, dim, .. } = options.ink;

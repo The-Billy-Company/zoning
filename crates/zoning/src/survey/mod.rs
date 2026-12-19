@@ -9,7 +9,10 @@
 mod dialect;
 mod prose;
 mod python;
+#[cfg(feature = "rust")]
 mod rust;
+mod swift;
+mod typescript;
 mod walk;
 mod zig;
 
@@ -31,7 +34,10 @@ use crate::pattern::Pattern;
 /// publications own separate sessions, so no process-global state can go stale.
 #[derive(Default)]
 pub struct Session {
+    #[cfg(feature = "rust")]
     pub(crate) cargo: std::cell::RefCell<rust::Cache>,
+    pub(crate) swift: std::cell::RefCell<swift::Cache>,
+    pub(crate) typescript: std::cell::RefCell<typescript::Cache>,
 }
 
 /// One resolved intra-module import.
@@ -306,9 +312,6 @@ fn read_sources(ask: &Ask<'_>) -> crate::Result<(Vec<Source>, HashSet<String>)> 
     let mut spent = HashSet::new();
     let mut sources = Vec::new();
     for (absolute, path) in walk::source_files(ask.module_root, ask.dialect.extensions())? {
-        if ask.dialect.manifests().contains(&path.as_str()) {
-            continue;
-        }
         let held: Vec<&str> =
             ask.exclude.iter().filter(|p| p.matches(&path)).map(Pattern::as_str).collect();
         if !held.is_empty() {
@@ -324,6 +327,11 @@ fn read_sources(ask: &Ask<'_>) -> crate::Result<(Vec<Source>, HashSet<String>)> 
                 absolute.display()
             )
         })?;
+        if ask.dialect.manifests().contains(&path.as_str())
+            && ask.dialect.is_manifest(&path, &text)
+        {
+            continue;
+        }
         sources.push(Source { path, text });
     }
     Ok((sources, spent))

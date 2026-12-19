@@ -73,8 +73,63 @@ pub trait Dialect: Sync {
     /// Governed source extensions, without a leading dot.
     fn extensions(&self) -> &'static [&'static str];
 
-    /// Package-declaring manifest names.
+    /// Package-declaring manifest names (exact filename or `*.ext` pattern).
     fn manifests(&self) -> &'static [&'static str];
+
+    /// Whether a directory entry's basename matches one of [`Self::manifests`].
+    fn matches_manifest_name(&self, filename: &str) -> bool {
+        self.manifests().iter().any(|pattern| match pattern.strip_prefix('*') {
+            Some(suffix) => filename.len() > suffix.len() && filename.ends_with(suffix),
+            None => filename == *pattern,
+        })
+    }
+
+    /// Whether a file matching [`Self::manifests`] is genuinely a package manifest.
+    ///
+    /// Most languages have unambiguous manifest filenames (`Cargo.toml`, `package.json`).
+    /// Swift's `Package.swift` is also a valid ordinary source filename, so Swift checks
+    /// for SPM manifest markers before claiming a directory as a package root.
+    fn is_manifest(&self, _name: &str, _content: &str) -> bool {
+        true
+    }
+
+    /// Every real manifest file for this dialect sitting directly inside `dir`.
+    fn manifest_paths(&self, dir: &Path) -> Vec<std::path::PathBuf> {
+        let mut found = Vec::new();
+        for pattern in self.manifests() {
+            if let Some(suffix) = pattern.strip_prefix('*') {
+                let Ok(entries) = std::fs::read_dir(dir) else { continue };
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    let name = entry.file_name();
+                    let name = name.to_string_lossy();
+                    if name.len() > suffix.len()
+                        && name.ends_with(suffix)
+                        && path.is_file()
+                        && std::fs::read_to_string(&path)
+                            .is_ok_and(|text| self.is_manifest(&name, &text))
+                    {
+                        found.push(path);
+                    }
+                }
+            } else {
+                let path = dir.join(pattern);
+                if path.is_file()
+                    && std::fs::read_to_string(&path)
+                        .is_ok_and(|text| self.is_manifest(pattern, &text))
+                {
+                    found.push(path);
+                }
+            }
+        }
+        found.sort();
+        found
+    }
+
+    /// Whether `dir` holds a real manifest for this dialect.
+    fn has_manifest(&self, dir: &Path) -> bool {
+        !self.manifest_paths(dir).is_empty()
+    }
 
     /// Conventional source root for an otherwise undeclared package scope.
     fn source_root(&self, package: &Path) -> &'static str {
@@ -108,7 +163,15 @@ pub trait Dialect: Sync {
 /// Every dialect this build knows about.
 #[must_use]
 pub fn all() -> &'static [&'static dyn Dialect] {
-    &[&super::zig::Zig, &super::python::Python, &super::rust::Rust]
+    &[
+        &super::zig::Zig,
+        &super::python::Python,
+        #[cfg(feature = "rust")]
+        &super::rust::Rust,
+        &super::typescript::TypeScript,
+        &super::typescript::JavaScript,
+        &super::swift::Swift,
+    ]
 }
 
 /// The dialect named `name`, if there is one.

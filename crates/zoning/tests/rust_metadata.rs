@@ -5,6 +5,7 @@
 //! test changes the test process's environment, runs a package build script or
 //! downloads dependencies. Cargo's real target semantics are checked in rust.rs.
 
+#![cfg(feature = "rust")]
 #![allow(clippy::expect_used, reason = "a test that cannot construct its fixture has failed")]
 
 mod dice;

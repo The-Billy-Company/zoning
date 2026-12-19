@@ -5,6 +5,7 @@
 //! is checked by the real compiler; the others isolate graph and policy boundaries
 //! without building a Cargo dependency tree or executing package build scripts.
 
+#![cfg(feature = "rust")]
 #![allow(clippy::expect_used, reason = "a test that cannot construct its fixture has failed")]
 
 mod dice;

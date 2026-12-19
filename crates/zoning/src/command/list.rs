@@ -106,6 +106,7 @@ pub(super) fn list(
     if parcels.is_empty() {
         let known: Vec<String> = survey::dialects()
             .iter()
+            .filter(|d| !d.manifests().is_empty())
             .map(|d| format!("{} for {}", d.manifests().join(" or "), d.name()))
             .collect();
         let _ = writeln!(

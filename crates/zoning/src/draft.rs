@@ -60,14 +60,13 @@ pub fn contract(survey: &Survey, package: &str, root: &str, nested: &[String]) -
     }
     out.push_str("}\n\n// Zones, low to high: an import may not point up the page. The order is a\n\
                   // topological sort of what imports what today, so nothing points up yet.\nzones {\n");
-    let width = zones.iter().map(|(name, _)| name.len()).max().unwrap_or(4);
-    for (name, globs) in &zones {
-        if globs.len() > 1 {
+    let width = zones.iter().map(|(name, _, _)| name.len()).max().unwrap_or(4);
+    for (name, dirs, globs) in &zones {
+        if *dirs > 1 {
             let _ = writeln!(
                 out,
-                "    // these {} directories import each other, so no order separates them:\n\
+                "    // these {dirs} directories import each other, so no order separates them:\n\
                  \x20   // one zone until somebody untangles them, and then it splits.",
-                globs.len()
             );
         }
         let _ = writeln!(out, "    {name:<width$}  {}", globs.join(" "));
@@ -133,16 +132,16 @@ pub fn contract(survey: &Survey, package: &str, root: &str, nested: &[String]) -
 /// deliberately narrow: a file at the module root, named for the package or by one of
 /// the conventional entry names, that nothing inside the module imports.
 fn facade(survey: &Survey) -> Option<String> {
-    let extension = survey.dialect.extensions().first().copied().unwrap_or_default();
+    let extensions = survey.dialect.extensions();
     let package = survey
         .module_root
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     let imported: BTreeSet<&str> = survey.edges.iter().map(|e| e.dst.as_str()).collect();
-    ["root", "lib", "main", "mod", package.as_str()]
+    ["index", "root", "lib", "main", "mod", package.as_str()]
         .into_iter()
-        .map(|stem| format!("{stem}.{extension}"))
+        .flat_map(|stem| extensions.iter().map(move |ext| format!("{stem}.{ext}")))
         .find(|name| survey.files.iter().any(|f| f == name) && !imported.contains(name.as_str()))
 }
 
@@ -152,7 +151,7 @@ fn facade(survey: &Survey) -> Option<String> {
 /// and because a zone per file would be a graph rather than a stack. Directories that
 /// depend on each other in a cycle are one zone: they cannot be ordered, and pretending
 /// otherwise would emit a contract its own tree violates.
-fn stack(survey: &Survey, package: &str, facade: Option<&str>) -> Vec<(String, Vec<String>)> {
+fn stack(survey: &Survey, package: &str, facade: Option<&str>) -> Vec<(String, usize, Vec<String>)> {
     let mine = |file: &String| Some(file.as_str()) != facade;
     let mut homes: BTreeSet<&str> =
         survey.files.iter().filter(|f| mine(f)).map(|f| dir_of(f)).collect();
@@ -186,9 +185,10 @@ fn stack(survey: &Survey, package: &str, facade: Option<&str>) -> Vec<(String, V
     // *are* root files, they get the word that was always right for them rather than
     // losing a race to whichever zone the topological order put first.
     let mut names: Vec<String> = vec![String::new(); groups.len()];
-    let mut taken: BTreeSet<String> = BTreeSet::from([package.replace('-', "_")]);
+    let root_zone = sanitize_zone_name(package);
+    let mut taken: BTreeSet<String> = BTreeSet::from([root_zone.clone()]);
     if let Some(at) = groups.iter().position(|g| g.as_slice() == ["."]) {
-        names[at] = package.replace('-', "_");
+        names[at] = root_zone;
     }
     for (name, group) in names.iter_mut().zip(&groups) {
         if name.is_empty() {
@@ -196,15 +196,21 @@ fn stack(survey: &Survey, package: &str, facade: Option<&str>) -> Vec<(String, V
         }
     }
 
-    let extension = survey.dialect.extensions().first().copied().unwrap_or_default();
     names
         .into_iter()
         .zip(groups)
-        .map(|(name, group)| (name, group.iter().map(|dir| claim(dir, extension)).collect()))
+        .map(|(name, group)| {
+            let dirs = group.len();
+            let globs = group
+                .iter()
+                .flat_map(|dir| claim(survey, dir, facade))
+                .collect();
+            (name, dirs, globs)
+        })
         .collect()
 }
 
-/// The glob for one directory's own files — and only its own.
+/// The globs for one directory's own files — and only its own.
 ///
 /// Every directory holding a file is a node in the condensation, so every one of them
 /// lands in exactly one zone and writes its own row. A recursive `dir/**` would then
@@ -214,8 +220,28 @@ fn stack(survey: &Survey, package: &str, facade: Option<&str>) -> Vec<(String, V
 /// also the honest spelling: this row means these files, not this subtree. A person
 /// widening it to `**` afterwards is merging zones on purpose, which is the whole point
 /// of a draft you tighten.
-fn claim(dir: &str, extension: &str) -> String {
-    if dir == "." { format!("*.{extension}") } else { format!("{dir}/*.{extension}") }
+fn claim(survey: &Survey, dir: &str, facade: Option<&str>) -> Vec<String> {
+    let mut exts: BTreeSet<&str> = BTreeSet::new();
+    for file in &survey.files {
+        if dir_of(file) == dir
+            && Some(file.as_str()) != facade
+            && let Some(ext) = file.rsplit_once('.').map(|(_, ext)| ext)
+        {
+            exts.insert(ext);
+        }
+    }
+    if exts.is_empty() {
+        let ext = survey.dialect.extensions().first().copied().unwrap_or_default();
+        return vec![if dir == "." { format!("*.{ext}") } else { format!("{dir}/*.{ext}") }];
+    }
+    exts.into_iter()
+        .map(|ext| if dir == "." { format!("*.{ext}") } else { format!("{dir}/*.{ext}") })
+        .collect()
+}
+
+fn sanitize_zone_name(package: &str) -> String {
+    let clean = package.trim_start_matches('@').replace(['/', '-', '.'], "_");
+    if clean.is_empty() { "root".to_owned() } else { clean }
 }
 
 /// Does this directory hold any file the contract would have to claim?
@@ -273,7 +299,7 @@ fn free(stem: &str, taken: &BTreeSet<String>) -> String {
 /// name in somebody's architecture document is a small lie.
 fn name_for(dir: &str, package: &str, depth: usize) -> String {
     if dir == "." {
-        return package.replace('-', "_");
+        return sanitize_zone_name(package);
     }
     let mut parts: Vec<&str> = dir.rsplit('/').take(depth).collect();
     parts.reverse();
@@ -286,10 +312,10 @@ fn name_for(dir: &str, package: &str, depth: usize) -> String {
 /// construction, so no scope could ever name it. One facade occurrence forces the
 /// whole grant unscoped: a scoped `use … by …` can widen to cover more zones, but
 /// it can never be made to reach a file that has none.
-fn grants(survey: &Survey, zones: &[(String, Vec<String>)]) -> Vec<(String, Vec<String>)> {
+fn grants(survey: &Survey, zones: &[(String, usize, Vec<String>)]) -> Vec<(String, Vec<String>)> {
     let ambient = survey.dialect.ambient();
     let claims: Vec<(&str, Globs)> =
-        zones.iter().map(|(name, globs)| (name.as_str(), Globs::new(globs))).collect();
+        zones.iter().map(|(name, _, globs)| (name.as_str(), Globs::new(globs))).collect();
     let mut wanted: BTreeMap<&str, BTreeSet<Option<&str>>> = BTreeMap::new();
     for outside in &survey.outside {
         if ambient.contains(&outside.spec.as_str()) {

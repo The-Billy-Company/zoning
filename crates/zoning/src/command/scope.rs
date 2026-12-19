@@ -69,9 +69,9 @@ pub(super) fn tail(path: &Path) -> String {
 /// The name this package's own manifest gives it, if it gives it one.
 pub(super) fn declared(dir: &Path, dialect: &'static dyn Dialect) -> Option<String> {
     dialect
-        .manifests()
-        .iter()
-        .filter_map(|m| std::fs::read_to_string(dir.join(m)).ok())
+        .manifest_paths(dir)
+        .into_iter()
+        .filter_map(|path| std::fs::read_to_string(path).ok())
         .find_map(|text| dialect.declared(&text))
         .filter(|name| !name.is_empty())
 }
@@ -84,10 +84,7 @@ pub(super) fn declared(dir: &Path, dialect: &'static dyn Dialect) -> Option<Stri
 /// reader to repeat it back on the next line is a flag that exists only to restate a fact
 /// already on disk.
 pub(super) fn spoken(dir: &Path) -> Option<&'static dyn Dialect> {
-    zoning::survey::dialects()
-        .iter()
-        .copied()
-        .find(|d| d.manifests().iter().any(|m| dir.join(m).exists()))
+    zoning::survey::dialects().iter().copied().find(|d| d.has_manifest(dir))
 }
 
 /// `to`, spelled the way you would have to type it from `from`.
@@ -131,7 +128,7 @@ pub(super) fn barren(
             nested.join(", ")
         );
     }
-    if dialect.manifests().iter().any(|m| dir.join(m).exists()) {
+    if dialect.has_manifest(dir) {
         return format!(
             "no {lang} source {where_}. A contract governs a module's imports, and a manifest \
              is not a module: `{}` declares this package rather than belonging to it, so there \
