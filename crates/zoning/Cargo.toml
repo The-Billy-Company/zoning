@@ -34,7 +34,7 @@ ts-oxc = [
   "dep:oxc_span",
 ]
 # Zero-dependency built-in TypeScript/JavaScript lexer (used when `ts-oxc` is disabled).
-ts-lexer = []
+ts-lexer = [  ]
 
 [dependencies]
 lsp-server = "0.10.0"
