@@ -117,7 +117,10 @@ fn enforces_zones_seals_keeps_uses_and_cycles_on_swift() {
     let verdict = verify(&dir, "component.zone");
     assert!(!verdict.ok());
     assert!(
-        verdict.findings.iter().any(|f| f.law == Law::Seal && f.path.ends_with("UI/View.swift")),
+        verdict
+            .findings
+            .iter()
+            .any(|f| f.law == Law::Seal && Path::new(&f.path).ends_with("UI/View.swift")),
         "expected seal violation for UI/View.swift reaching Storage/StoreEngine.swift, got: {:?}",
         verdict.findings.iter().map(|f| (&f.law, &f.path, &f.message)).collect::<Vec<_>>()
     );
