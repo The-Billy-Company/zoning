@@ -1,34 +1,29 @@
-# Zoning identity
+# Identity Assets
 
-The mark is drawn on a 16 × 16 pixel grid with integer-aligned, filled geometry.
-It has no strokes, filters, masks, or subpixel details. `zoning.svg` is the
-monochrome master and uses `currentColor`.
+Monochrome SVG mark and terminal glyphs for `zoning`. The mark is drawn on a 16 × 16 pixel grid
+with integer-aligned filled paths — no strokes, filters, masks, or subpixel details — so it stays
+crisp at favicon and editor-tab sizes.
 
-## Concepts and selection
+| Asset | Role |
+| --- | --- |
+| [`zoning.svg`](zoning.svg) | Monochrome master using `currentColor`; prefer wherever the host controls color |
+| [`zoning-light.svg`](zoning-light.svg) | Fixed `#16191d` variant for light surfaces |
+| [`zoning-dark.svg`](zoning-dark.svg) | Fixed `#f3f5f7` variant for dark surfaces |
+| `≡` / `[=]` | Terminal fallbacks: one-cell Unicode `≡`, or `[=]` where Unicode width is unreliable |
 
-- `concepts/stacked-parcels.svg` - three offset parcels; selected because its
-  silhouette is distinct at 16 px and directly expresses structural zones.
-- `concepts/sealed-doorway.svg` - a guarded boundary with a central seal.
-- `concepts/protected-contour.svg` - topographic rings around a protected core.
+## Concepts & Selection
 
-The doorway reads too much like a letterform, while the contour reads as a
-generic target at small sizes. Stacked parcels remains recognizable without
-those collisions, so it ships as `zoning.svg`.
+- **[`concepts/stacked-parcels.svg`](concepts/stacked-parcels.svg)** *(selected)* — Three offset
+  parcels that stay distinct at 16 px and read immediately as layered zones; ships as `zoning.svg`.
+- **[`concepts/sealed-doorway.svg`](concepts/sealed-doorway.svg)** — Guarded boundary with a
+  central seal; dropped because it reads too much like a letterform.
+- **[`concepts/protected-contour.svg`](concepts/protected-contour.svg)** — Topographic rings around
+  a protected core; dropped because it reads like a generic target at small sizes.
 
-## Variants
-
-Use the `currentColor` master wherever the host controls color.
-`zoning-light.svg` fixes the mark to `#16191d` for light surfaces;
-`zoning-dark.svg` uses `#f3f5f7` for dark surfaces. The concept sources need no
-fixed variants because `currentColor` provides the same contrast adaptation.
-
-`contact-sheet.svg` compares every concept at 16, 24, and 32 px on both
-backgrounds. Regenerate its PNG with:
+[`contact-sheet.svg`](contact-sheet.svg) compares all three concepts at 16, 24, and 32 px on light
+and dark backgrounds. Regenerate [`contact-sheet.png`](contact-sheet.png) with:
 
 ```sh
 rsvg-convert --width 1440 --height 840 --keep-aspect-ratio \
   --output assets/contact-sheet.png assets/contact-sheet.svg
 ```
-
-For terminals, use `≡` as the one-cell Unicode fallback and `[=]` where Unicode
-width cannot be trusted.

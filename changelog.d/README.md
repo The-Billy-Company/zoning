@@ -1,25 +1,29 @@
-# `changelog.d/` — towncrier news fragments
+# Changelog Fragments
 
-Per-change fragments for `zoning`. They fold into `../CHANGELOG.md` on
-release build — not something you hand-edit into the changelog mid-PR.
+Per-change release notes for `zoning`. Fragments live here until release, when
+[Towncrier](../towncrier.toml) folds them into [`CHANGELOG.md`](../CHANGELOG.md) so pull requests
+never conflict over a shared changelog file.
 
-```bash
-towncrier create +<slug>.<type>.md
-# write the fragment body, then on release:
-towncrier build --version x.y.z
+```sh
+towncrier create +<slug>.<type>.md   # create a fragment in the same PR as your change
+towncrier build --version x.y.z      # assemble CHANGELOG.md at release time
 ```
 
-Fragment shape: `+<slug>.<type>.md`. Write one in the *same PR* as any
-user-visible / CLI / behavior / perf / security change. Skip only for
-comment-only, format-only, or pure-internal refactors with zero observable
-delta — when unsure, write the fragment.
+## When to Write One
 
-A fragment's `<type>` is one of `note`, `added`, `changed`, `deprecated`,
-`removed`, `fixed`, `security`. `note` is the odd one: it is the release's
-lede rather than an entry in it — prose that frames the section, rendered
-above every category because towncrier emits types in declaration order. Use
-it at most once per release, for the paragraph someone should read before the
-bullets. Everything under `changelog.d/` becomes the GitHub Release body
-verbatim on tag, so write for the person landing on the release page.
+Add a `+<slug>.<type>.md` fragment in the same PR for any user-visible, CLI, behavior,
+performance, or security change. Skip only for comment-only, formatting-only, or pure-internal
+refactors with zero observable effect — when in doubt, write the fragment.
 
-Scaffolding is [`../towncrier.toml`](../towncrier.toml).
+## Fragment Types
+
+Valid `<type>` values are `note`, `added`, `changed`, `deprecated`, `removed`, `fixed`, and
+`security`:
+
+- **`note`** is the release's opening lede rather than a bullet — rendered above every category.
+  Use it at most once per release for prose someone should read before the list of changes.
+- **Formatting & publishing**: Multi-paragraph Markdown and fenced code are preserved (`wrap = false`
+  in [`towncrier.toml`](../towncrier.toml)), and everything assembled here becomes the GitHub
+  Release body verbatim on tag.
+- **Strict filenames**: Only `.gitkeep` and `README.md` are ignored, so a typoed fragment name
+  fails the release build instead of disappearing silently.
