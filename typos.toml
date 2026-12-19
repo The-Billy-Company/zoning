@@ -21,3 +21,6 @@ UNPARSEABLE = "UNPARSEABLE"
 # `noet` is Vim's abbreviation for `noexpandtab`. It is a setting name, and a help
 # file whose modeline is "corrected" stops indenting the way Vim help requires.
 noet = "noet"
+
+# Journal abbreviation in README.md ("SIAM J. Comput.").
+Comput = "Comput"
