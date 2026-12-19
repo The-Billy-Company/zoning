@@ -231,7 +231,7 @@ fn parse_target_call(kind: &str, args: &[Token]) -> Option<Target> {
                     && matches!(args.get(i + 2).map(|t| &t.kind), Some(Kind::LBracket))
                     && let Some(end) = matching_delim(args, i + 2, &Kind::LBracket, &Kind::RBracket)
                 {
-                    exclude = collect_string_lits(&args[i + 3..end]);
+                    exclude = collect_strings(&args[i + 3..end]);
                     i = end;
                 }
             }
@@ -245,7 +245,7 @@ fn parse_target_call(kind: &str, args: &[Token]) -> Option<Target> {
     Some(Target { name, path, exclude })
 }
 
-fn collect_string_lits(tokens: &[Token]) -> Vec<String> {
+fn collect_strings(tokens: &[Token]) -> Vec<String> {
     tokens
         .iter()
         .filter_map(|t| match &t.kind {

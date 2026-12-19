@@ -48,3 +48,5 @@ labelled = "labelled"
 unparseable = "unparseable"
 # The vim modeline option for "no expandtab", not a misspelling of "note".
 noet = "noet"
+# Journal abbreviation in README.md ("SIAM J. Comput.").
+Comput = "Comput"
