@@ -161,10 +161,7 @@ fn non_empty(s: &str) -> Option<String> {
 }
 
 fn posix_rel(path: &Path) -> String {
-    path.components()
-        .map(|c| c.as_os_str().to_string_lossy())
-        .collect::<Vec<_>>()
-        .join("/")
+    path.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
 }
 
 fn is_excluded(rel: &str, exclude: &[String]) -> bool {

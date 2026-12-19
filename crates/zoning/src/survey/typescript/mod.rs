@@ -218,9 +218,8 @@ obj.require("./not-a-module");
             package: "@acme/ui",
             sources: &sources,
         };
-        let refs = TypeScript
-            .references(&context)
-            .unwrap_or_else(|e| panic!("ts references failed: {e}"));
+        let refs =
+            TypeScript.references(&context).unwrap_or_else(|e| panic!("ts references failed: {e}"));
 
         assert!(refs.iter().any(|r| {
             r.source == "index.ts"
@@ -264,9 +263,8 @@ obj.require("./not-a-module");
             package: "sample",
             sources: &sources,
         };
-        let refs = TypeScript
-            .references(&context)
-            .unwrap_or_else(|e| panic!("ts references failed: {e}"));
+        let refs =
+            TypeScript.references(&context).unwrap_or_else(|e| panic!("ts references failed: {e}"));
         assert!(refs.iter().any(|r| {
             r.source == "a/b/leaf.ts"
                 && matches!(&r.destination, Destination::Local { path, hops: 2 } if path == "index.ts")

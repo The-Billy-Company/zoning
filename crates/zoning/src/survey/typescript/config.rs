@@ -371,10 +371,7 @@ mod tests {
         let parsed: Value = serde_json::from_str(&cleaned)
             .unwrap_or_else(|e| panic!("cleaned JSONC should parse: {e}\n{cleaned}"));
         assert_eq!(parsed["compilerOptions"]["paths"]["@/*"][0], "./src/*");
-        assert_eq!(
-            parsed["compilerOptions"]["note"],
-            "https://example.com /* not a comment */"
-        );
+        assert_eq!(parsed["compilerOptions"]["note"], "https://example.com /* not a comment */");
     }
 
     #[test]

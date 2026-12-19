@@ -27,10 +27,8 @@ pub(super) fn extract(path: &str, source: &str) -> Result<Vec<Spec>> {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, source_type).parse();
     if parsed.panicked || !parsed.errors.is_empty() {
-        let first = parsed
-            .errors
-            .first()
-            .map_or_else(|| "syntax error".to_owned(), ToString::to_string);
+        let first =
+            parsed.errors.first().map_or_else(|| "syntax error".to_owned(), ToString::to_string);
         return Err(format!(
             "{path}: cannot parse TypeScript/JavaScript source: {first}; fix the syntax error before judging"
         )

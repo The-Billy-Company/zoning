@@ -151,8 +151,7 @@ pub(super) fn parse_file(path: &str, source: &str) -> Result<ParsedFile> {
                 | "precedencegroup" | "macro"
                     if !prev_is_dot(&tokens, i) =>
                 {
-                    if let Some(Kind::Ident { text: name, .. }) =
-                        tokens.get(i + 1).map(|t| &t.kind)
+                    if let Some(Kind::Ident { text: name, .. }) = tokens.get(i + 1).map(|t| &t.kind)
                     {
                         record_decl(name, is_file_private, &mut exports, &mut file_privates);
                     }
@@ -161,8 +160,7 @@ pub(super) fn parse_file(path: &str, source: &str) -> Result<ParsedFile> {
                 }
                 "func" if !prev_is_dot(&tokens, i) => {
                     // Only named functions (skip operator functions like `func ==`).
-                    if let Some(Kind::Ident { text: name, .. }) =
-                        tokens.get(i + 1).map(|t| &t.kind)
+                    if let Some(Kind::Ident { text: name, .. }) = tokens.get(i + 1).map(|t| &t.kind)
                     {
                         record_decl(name, is_file_private, &mut exports, &mut file_privates);
                     }
@@ -372,8 +370,7 @@ impl RefWalker<'_> {
                         }
                         "init" | "subscript" => {
                             i += 1;
-                            if i < end
-                                && matches!(self.tokens[i].kind, Kind::Question | Kind::Bang)
+                            if i < end && matches!(self.tokens[i].kind, Kind::Question | Kind::Bang)
                             {
                                 i += 1;
                             }
@@ -405,7 +402,8 @@ impl RefWalker<'_> {
                         }
                         "let" | "var" => {
                             let mut names = Vec::new();
-                            let after_pat = collect_local_pattern(self.tokens, i + 1, end, &mut names);
+                            let after_pat =
+                                collect_local_pattern(self.tokens, i + 1, end, &mut names);
                             // Bind after walking type annotation & initializer? For simplicity and
                             // accuracy on `let x: MyType = MyType()`, walk from `after_pat` and
                             // bind immediately if not at file scope (file scope already has top-levels).
@@ -500,10 +498,8 @@ impl RefWalker<'_> {
             && let Kind::Ident { text: member, .. } = &self.tokens[i + 2].kind
         {
             if self.known.contains(member.as_str()) {
-                self.refs.push(SymbolRef {
-                    name: member.clone(),
-                    offset: self.tokens[i + 2].offset,
-                });
+                self.refs
+                    .push(SymbolRef { name: member.clone(), offset: self.tokens[i + 2].offset });
             }
             return;
         }
@@ -564,12 +560,7 @@ impl RefWalker<'_> {
 
     /// Walk a `func`/`init`/`subscript` parameter list `(...)`, binding internal parameter
     /// names into `fn_scope` while visiting all parameter types and default value expressions.
-    fn walk_fn_params(
-        &mut self,
-        open: usize,
-        end: usize,
-        fn_scope: &mut HashSet<String>,
-    ) -> usize {
+    fn walk_fn_params(&mut self, open: usize, end: usize, fn_scope: &mut HashSet<String>) -> usize {
         let Some(close) =
             skip_balanced_within(self.tokens, open, end, &Kind::LParen, &Kind::RParen)
         else {

@@ -48,7 +48,12 @@ impl Fixture {
         fs::write(file, source).expect("fixture source");
     }
 
-    fn survey(&self, root: &str, dialect: &'static dyn Dialect, package: &str) -> zoning::Result<Survey> {
+    fn survey(
+        &self,
+        root: &str,
+        dialect: &'static dyn Dialect,
+        package: &str,
+    ) -> zoning::Result<Survey> {
         Survey::of(&Ask {
             session: &Session::default(),
             repo_root: &self.root,
@@ -60,7 +65,13 @@ impl Fixture {
         })
     }
 
-    fn verdict(&self, root: &str, dialect: &'static dyn Dialect, package: &str, clauses: &str) -> Verdict {
+    fn verdict(
+        &self,
+        root: &str,
+        dialect: &'static dyn Dialect,
+        package: &str,
+        clauses: &str,
+    ) -> Verdict {
         let text = format!(
             "package {package} {{\n    root {root}\n    language {}\n}}\n{clauses}\n",
             dialect.name()
@@ -118,7 +129,10 @@ fn all_js_and_ts_extensions_resolve_and_obey_the_seven_laws() {
     fixture.write("src/lib/index.ts", "export const helper = 1;\n");
     fixture.write("src/lib/types.d.ts", "export interface Spec { id: string; }\n");
     fixture.write("src/worker/task.mts", "export const run = () => 'ok';\n");
-    fixture.write("src/cjs/legacy.cjs", "const { util } = require('./util');\nmodule.exports = { util };\n");
+    fixture.write(
+        "src/cjs/legacy.cjs",
+        "const { util } = require('./util');\nmodule.exports = { util };\n",
+    );
     fixture.write("src/cjs/util.cts", "export const util = 42;\n");
 
     let survey = fixture.survey("src", typescript(), "@acme/app").expect("survey succeeds");
@@ -169,8 +183,14 @@ fn all_js_and_ts_extensions_resolve_and_obey_the_seven_laws() {
 fn javascript_dialect_governs_js_jsx_mjs_and_cjs_explicitly() {
     let fixture = Fixture::new("plain-js");
     fixture.write("src/index.mjs", "export * from './view.jsx';\n");
-    fixture.write("src/view.jsx", "import { work } from './core.js';\nexport const V = () => <div>{work()}</div>;\n");
-    fixture.write("src/core.js", "const { low } = require('./low.cjs');\nexport const work = () => low;\n");
+    fixture.write(
+        "src/view.jsx",
+        "import { work } from './core.js';\nexport const V = () => <div>{work()}</div>;\n",
+    );
+    fixture.write(
+        "src/core.js",
+        "const { low } = require('./low.cjs');\nexport const work = () => low;\n",
+    );
     fixture.write("src/low.cjs", "module.exports = { low: 1 };\n");
     // A .ts file in the same directory is ignored when language is explicitly `javascript`.
     fixture.write("src/ignored.ts", "export const x: number = 1;\n");
@@ -199,8 +219,14 @@ fn package_exports_self_reference_and_subpath_imports_resolve_locally() {
         }"##,
     );
     fixture.write("src/index.ts", "export { boot } from './engine';\n");
-    fixture.write("src/engine/index.ts", "import { id } from '#utils/id';\nexport const boot = () => id;\n");
-    fixture.write("src/engine/reply.ts", "import { boot } from '@leif/core';\nexport const r = boot;\n");
+    fixture.write(
+        "src/engine/index.ts",
+        "import { id } from '#utils/id';\nexport const boot = () => id;\n",
+    );
+    fixture.write(
+        "src/engine/reply.ts",
+        "import { boot } from '@leif/core';\nexport const r = boot;\n",
+    );
     fixture.write("src/utils/id.ts", "export const id = 1;\n");
 
     let survey = fixture.survey("src", typescript(), "@leif/core").expect("survey succeeds");
@@ -219,9 +245,8 @@ zones {
     engine engine/**
 }
 ";
-    let ordinance =
-        Ordinance::from_source(&fixture.root.join("core.zone"), contract, typescript())
-            .expect("contract parses");
+    let ordinance = Ordinance::from_source(&fixture.root.join("core.zone"), contract, typescript())
+        .expect("contract parses");
     let verdict = judge::judge(&survey, &ordinance);
     assert_eq!(laws(&verdict), vec![Law::Zone]);
 }
@@ -264,19 +289,29 @@ fn tsconfig_paths_extends_and_node_modules_remap_resolve_accurately() {
 fn drafted_multi_extension_scoped_contract_passes_verify_immediately() {
     let fixture = Fixture::new("@acme/web");
     fixture.write("src/index.ts", "export * from './ui/App';\n");
-    fixture.write("src/ui/App.tsx", "import { fmt } from '../lib/fmt';\nexport const App = () => <div>{fmt()}</div>;\n");
+    fixture.write(
+        "src/ui/App.tsx",
+        "import { fmt } from '../lib/fmt';\nexport const App = () => <div>{fmt()}</div>;\n",
+    );
     fixture.write("src/ui/App.test.mts", "import { App } from './App';\nvoid App;\n");
     fixture.write("src/lib/fmt.ts", "export const fmt = () => 'ok';\n");
 
     let survey = fixture.survey("src", typescript(), "@acme/web").expect("survey succeeds");
     let drafted = draft::contract(&survey, "@acme/web", "src", &[]);
-    assert!(!drafted.contains("import each other"), "single multi-ext dir is not a tangle:\n{drafted}");
+    assert!(
+        !drafted.contains("import each other"),
+        "single multi-ext dir is not a tangle:\n{drafted}"
+    );
 
     let ordinance =
         Ordinance::from_source(&fixture.root.join("acme-web.zone"), &drafted, typescript())
             .expect("drafted contract parses");
     let verdict = judge::judge(&survey, &ordinance);
-    assert!(verdict.ok(), "drafted contract should pass verify: {:?}\n{drafted}", summary(&verdict));
+    assert!(
+        verdict.ok(),
+        "drafted contract should pass verify: {:?}\n{drafted}",
+        summary(&verdict)
+    );
 }
 
 #[cfg(feature = "ts-oxc")]

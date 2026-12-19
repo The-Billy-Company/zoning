@@ -42,9 +42,7 @@ pub(super) fn is_manifest(name: &str, text: &str) -> bool {
         let head: String = text.lines().take(32).collect::<Vec<_>>().join("\n");
         return head.contains("swift-tools-version") || head.contains("import PackageDescription");
     }
-    if std::path::Path::new(name)
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("podspec"))
+    if std::path::Path::new(name).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("podspec"))
     {
         return text.contains("Pod::Spec.new");
     }

@@ -151,7 +151,11 @@ fn facade(survey: &Survey) -> Option<String> {
 /// and because a zone per file would be a graph rather than a stack. Directories that
 /// depend on each other in a cycle are one zone: they cannot be ordered, and pretending
 /// otherwise would emit a contract its own tree violates.
-fn stack(survey: &Survey, package: &str, facade: Option<&str>) -> Vec<(String, usize, Vec<String>)> {
+fn stack(
+    survey: &Survey,
+    package: &str,
+    facade: Option<&str>,
+) -> Vec<(String, usize, Vec<String>)> {
     let mine = |file: &String| Some(file.as_str()) != facade;
     let mut homes: BTreeSet<&str> =
         survey.files.iter().filter(|f| mine(f)).map(|f| dir_of(f)).collect();
@@ -201,10 +205,7 @@ fn stack(survey: &Survey, package: &str, facade: Option<&str>) -> Vec<(String, u
         .zip(groups)
         .map(|(name, group)| {
             let dirs = group.len();
-            let globs = group
-                .iter()
-                .flat_map(|dir| claim(survey, dir, facade))
-                .collect();
+            let globs = group.iter().flat_map(|dir| claim(survey, dir, facade)).collect();
             (name, dirs, globs)
         })
         .collect()

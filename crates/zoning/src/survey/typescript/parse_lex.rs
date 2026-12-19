@@ -113,22 +113,14 @@ pub(super) fn extract(source: &str) -> Vec<Spec> {
             }
         } else if tok.kind == TokKind::Ident && text == "export" {
             if let Some((spec, consumed)) = scan_export_from(source, &tokens, i) {
-                specs.push(Spec {
-                    offset: tok.start,
-                    specifier: spec,
-                    kind: SpecKind::Module,
-                });
+                specs.push(Spec { offset: tok.start, specifier: spec, kind: SpecKind::Module });
                 i = consumed;
                 continue;
             }
         } else if tok.kind == TokKind::Ident && text == "require" {
             // `require("spec")` or `require.resolve("spec")`
             if let Some((spec, consumed)) = scan_require(source, &tokens, i) {
-                specs.push(Spec {
-                    offset: tok.start,
-                    specifier: spec,
-                    kind: SpecKind::Module,
-                });
+                specs.push(Spec { offset: tok.start, specifier: spec, kind: SpecKind::Module });
                 i = consumed;
                 continue;
             }
@@ -169,8 +161,10 @@ fn scan_import_stmt(source: &str, tokens: &[Tok], start: usize) -> Option<(Strin
                     return Some((s, next));
                 }
                 // New statement keyword at depth 0 without finding `from`
-                if matches!(word, "import" | "export" | "function" | "class" | "const" | "let" | "var")
-                    && j > start + 1
+                if matches!(
+                    word,
+                    "import" | "export" | "function" | "class" | "const" | "let" | "var"
+                ) && j > start + 1
                 {
                     return None;
                 }
@@ -378,7 +372,8 @@ impl Scanner<'_> {
                     TokKind::Semi
                 }
                 _ => {
-                    self.regex_ok = b != b'>' || self.bytes.get(start.wrapping_sub(1)) == Some(&b'=');
+                    self.regex_ok =
+                        b != b'>' || self.bytes.get(start.wrapping_sub(1)) == Some(&b'=');
                     TokKind::Other(b)
                 }
             };

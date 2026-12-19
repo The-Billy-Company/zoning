@@ -22,7 +22,10 @@ pub(super) struct Token {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Kind {
     /// An identifier or keyword. `escaped` is true for backtick identifiers like `` `default` ``.
-    Ident { text: String, escaped: bool },
+    Ident {
+        text: String,
+        escaped: bool,
+    },
     /// `@Name` attribute token (stores `Name` without `@`).
     AtIdent(String),
     /// `#name` directive or macro token (stores `name` without `#`).
@@ -305,8 +308,7 @@ impl<'a> Lexer<'a> {
                 self.pos += ch;
                 while self.pos < self.bytes.len() && is_operator_byte(self.bytes[self.pos]) {
                     // Stop before `//` or `/*` comments.
-                    if self.bytes[self.pos] == b'/'
-                        && matches!(self.peek_at(1), Some(b'/' | b'*'))
+                    if self.bytes[self.pos] == b'/' && matches!(self.peek_at(1), Some(b'/' | b'*'))
                     {
                         break;
                     }
@@ -530,7 +532,10 @@ impl<'a> Lexer<'a> {
                 | Kind::Op(_),
             ) => true,
             Some(Kind::Ident { text, escaped: false }) => {
-                matches!(text.as_str(), "return" | "throw" | "case" | "in" | "where" | "try" | "await")
+                matches!(
+                    text.as_str(),
+                    "return" | "throw" | "case" | "in" | "where" | "try" | "await"
+                )
             }
             _ => false,
         }
@@ -627,7 +632,22 @@ fn is_ident_continue(ch: char) -> bool {
 }
 
 fn is_operator_byte(b: u8) -> bool {
-    matches!(b, b'+' | b'-' | b'*' | b'/' | b'%' | b'=' | b'!' | b'<' | b'>' | b'&' | b'|' | b'^' | b'~' | b'?')
+    matches!(
+        b,
+        b'+' | b'-'
+            | b'*'
+            | b'/'
+            | b'%'
+            | b'='
+            | b'!'
+            | b'<'
+            | b'>'
+            | b'&'
+            | b'|'
+            | b'^'
+            | b'~'
+            | b'?'
+    )
 }
 
 fn is_operator_cont(b: Option<u8>) -> bool {

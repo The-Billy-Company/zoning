@@ -1,6 +1,10 @@
 // Copyright (c) 2026 The Billy Company
 //! Integration tests for the Swift dialect, `SwiftPM`/`CocoaPods` boundaries, and polyglot interop.
-#![allow(clippy::expect_used, clippy::unwrap_used, reason = "integration tests assert fixture setup")]
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    reason = "integration tests assert fixture setup"
+)]
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,7 +19,8 @@ static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 fn scratch(name: &str) -> PathBuf {
     let id = COUNTER.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("zoning-swift-test-{}-{name}-{id}", std::process::id()));
+    let dir =
+        std::env::temp_dir().join(format!("zoning-swift-test-{}-{name}-{id}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("create temp dir");
     dir
@@ -169,11 +174,7 @@ fn multi_target_spm_isolates_target_namespaces() {
     // Both Alpha and Beta define `SharedName`, and Beta references `SharedName` —
     // they must NOT link across SPM targets.
     write(&dir, "alpha/Core.swift", "public struct SharedName {}\n");
-    write(
-        &dir,
-        "beta/Use.swift",
-        "struct BetaThing { let x: SharedName }\n",
-    );
+    write(&dir, "beta/Use.swift", "struct BetaThing { let x: SharedName }\n");
     write(
         &dir,
         "tests/alpha/AlphaTests.swift",
@@ -199,7 +200,10 @@ fn multi_target_spm_isolates_target_namespaces() {
         "Beta must not resolve Alpha's internal symbols without sharing a target"
     );
     assert!(
-        !survey.edges.iter().any(|e| e.src == "tests/alpha/AlphaTests.swift" && e.dst == "alpha/Core.swift"),
+        !survey
+            .edges
+            .iter()
+            .any(|e| e.src == "tests/alpha/AlphaTests.swift" && e.dst == "alpha/Core.swift"),
         "AlphaTests must not treat Alpha as an intra-module local edge"
     );
     assert!(
@@ -243,8 +247,7 @@ fn podspec_and_regular_source_named_package_swift_behave_cleanly() {
     );
 
     let parcels = ordinance::parcels(&dir, &[]);
-    let dirs: Vec<(&str, &str)> =
-        parcels.iter().map(|p| (p.dir.as_str(), p.language)).collect();
+    let dirs: Vec<(&str, &str)> = parcels.iter().map(|p| (p.dir.as_str(), p.language)).collect();
     assert_eq!(dirs, vec![(".", "swift"), ("engine", "swift")]);
     assert!(
         !parcels.iter().any(|p| p.dir == "engine/Native"),
@@ -266,9 +269,12 @@ fn podspec_and_regular_source_named_package_swift_behave_cleanly() {
     .expect("survey engine pod");
 
     assert!(survey.files.contains(&"Native/Package.swift".to_owned()));
-    assert!(survey.edges.iter().any(|e| {
-        e.src == "Native/Service.swift" && e.dst == "Native/Package.swift"
-    }));
+    assert!(
+        survey
+            .edges
+            .iter()
+            .any(|e| { e.src == "Native/Service.swift" && e.dst == "Native/Package.swift" })
+    );
 
     let _ = fs::remove_dir_all(&dir);
 }
@@ -410,17 +416,9 @@ fn polyglot_monorepo_interop_rust_typescript_and_swift() {
     );
 
     // Swift member
-    write(
-        &dir,
-        "macos/LeifMac.podspec",
-        "Pod::Spec.new do |s|\n  s.name = 'LeifMac'\nend\n",
-    );
+    write(&dir, "macos/LeifMac.podspec", "Pod::Spec.new do |s|\n  s.name = 'LeifMac'\nend\n");
     write(&dir, "macos/Core/Kernel.swift", "import Foundation\nstruct Kernel {}\n");
-    write(
-        &dir,
-        "macos/UI/Window.swift",
-        "import AppKit\nstruct Window { let kernel: Kernel }\n",
-    );
+    write(&dir, "macos/UI/Window.swift", "import AppKit\nstruct Window { let kernel: Kernel }\n");
     write(
         &dir,
         "macos/component.zone",
@@ -438,10 +436,7 @@ fn polyglot_monorepo_interop_rust_typescript_and_swift() {
     let parcels = ordinance::parcels(&dir, &[]);
     let languages: Vec<(&str, &str)> =
         parcels.iter().map(|p| (p.dir.as_str(), p.language)).collect();
-    assert_eq!(
-        languages,
-        vec![("bridge", "typescript"), ("host", "rust"), ("macos", "swift")]
-    );
+    assert_eq!(languages, vec![("bridge", "typescript"), ("host", "rust"), ("macos", "swift")]);
 
     let contracts = ordinance::discover(&dir, &[]);
     assert_eq!(contracts.len(), 3);

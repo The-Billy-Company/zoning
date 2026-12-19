@@ -178,8 +178,11 @@ fn match_source(candidate: &str, known: &HashSet<&str>) -> Option<String> {
 
     // Directory index match
     for ext in PROBE_EXTENSIONS {
-        let probe =
-            if trimmed.is_empty() { format!("index.{ext}") } else { format!("{trimmed}/index.{ext}") };
+        let probe = if trimmed.is_empty() {
+            format!("index.{ext}")
+        } else {
+            format!("{trimmed}/index.{ext}")
+        };
         if known.contains(probe.as_str()) {
             return Some(probe);
         }
@@ -218,11 +221,8 @@ fn resolve_self_package(
     module_root: &Path,
     known: &HashSet<&str>,
 ) -> Option<Destination> {
-    let subpath = if spec == own_pkg {
-        ".".to_owned()
-    } else {
-        format!("./{}", &spec[own_pkg.len() + 1..])
-    };
+    let subpath =
+        if spec == own_pkg { ".".to_owned() } else { format!("./{}", &spec[own_pkg.len() + 1..]) };
 
     if let Some(targets) = match_pattern_map(&config.exports, &subpath) {
         for target in targets {

@@ -327,8 +327,7 @@ fn read_sources(ask: &Ask<'_>) -> crate::Result<(Vec<Source>, HashSet<String>)> 
                 absolute.display()
             )
         })?;
-        if ask.dialect.manifests().contains(&path.as_str())
-            && ask.dialect.is_manifest(&path, &text)
+        if ask.dialect.manifests().contains(&path.as_str()) && ask.dialect.is_manifest(&path, &text)
         {
             continue;
         }
